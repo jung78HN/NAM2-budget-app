@@ -1,6 +1,6 @@
 __pycache__/
 data/
 *.csv
-!sample.csv
+.vscode/
 *.zip
 *.tmp

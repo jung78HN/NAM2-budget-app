@@ -2,23 +2,17 @@
 
 Python 3.10 이상에서 표준 라이브러리만으로 실행하는 콘솔 가계부입니다. 한 번에 명령 하나를 실행합니다. 금액 단위는 원입니다.
 
-## 1. 1분 시연
+## 1. 실행 방법
 
-압축을 풀고 이 README가 있는 폴더에서 PowerShell을 열어 아래 명령을 한 줄씩 실행하세요. Windows용 `budget.cmd`는 현재 PC의 Python 3.15 설치 경로를 먼저 확인한 뒤, 없으면 기본 python을 사용합니다.
+이 README가 있는 폴더에서 터미널을 열고 다음 명령으로 사용법을 확인합니다.
 
-```powershell
-.\budget.cmd -help
-.\budget.cmd -data-dir demo import --from sample.csv
-.\budget.cmd -data-dir demo budget set --month 2027-01 --amount 100000
-.\budget.cmd -data-dir demo list
-.\budget.cmd -data-dir demo summary --month 2027-01 --top 3
+```bash
+python -m budget_app -help
 ```
-
-빈 demo 폴더에서 시작하면 수입 **70,000원**, 지출 **30,000원**, 잔액 **40,000원**, 예산 사용률 **30.0%**입니다. 교육비 15,000원, 교통비 10,000원, 식비 5,000원 순입니다. 같은 CSV를 다시 가져오면 새 ID로 거래가 추가되므로 한 번만 실행하세요. 초과 경고 시연은 같은 달 예산을 20,000원으로 바꾼 뒤 summary를 다시 실행합니다.
 
 ## 2. 직접 기록하기
 
-기본 명령은 `python -m budget_app <명령> [옵션]`입니다. Windows에서 python이 실행되지 않으면 아래 예시의 `python -m budget_app`을 `.\budget.cmd`로 바꾸세요. 모든 명령과 하위 명령에서 `-help`, `--help`, `-h`를 지원합니다. 긴 옵션은 하이픈 한 개와 두 개를 모두 허용합니다.
+기본 명령은 `python -m budget_app <명령> [옵션]`입니다. 모든 명령과 하위 명령에서 `-help`, `--help`, `-h`를 지원합니다. 긴 옵션은 하이픈 한 개와 두 개를 모두 허용합니다.
 
 ```console
 $ python -m budget_app add
@@ -35,7 +29,7 @@ $ python -m budget_app add
 
 ## 3. 명령 예시
 
-아래 명령은 기본 data 폴더를 사용합니다. 시연 자료를 조회하려면 명령 이름 앞에 `-data-dir demo`를 추가하세요.
+아래 명령은 기본 data 폴더를 사용합니다.
 
 ```bash
 python -m budget_app list -limit 10
@@ -50,7 +44,7 @@ python -m budget_app update --id TX-000001 --amount 6000 --memo 저녁 --tags �
 python -m budget_app delete --id TX-000001
 python -m budget_app export --out january.csv --month 2027-01
 python -m budget_app export --out week.csv -from 2027-01-01 --to 2027-01-07
-python -m budget_app import --from sample.csv
+python -m budget_app import --from import.csv
 python -m budget_app backup
 ```
 
@@ -61,7 +55,7 @@ python -m budget_app backup
 
 ## 4. CSV 교환 규격
 
-UTF-8, 첫 줄 헤더 필수, 쉼표 구분입니다. 아래 순서를 지키세요. 내보내기는 항상 여섯 열이며 가져오기는 선택 열을 생략할 수 있습니다.
+가져오기는 아래 형식으로 준비한 import.csv를 사용합니다. UTF-8, 첫 줄 헤더 필수, 쉼표 구분입니다. 아래 순서를 지키세요. 내보내기는 항상 여섯 열이며 가져오기는 선택 열을 생략할 수 있습니다.
 
 | 열 | 필수 | 값 |
 | --- | --- | --- |
@@ -138,10 +132,6 @@ add는 날짜를 제외한 거래 정보를 묻습니다. run을 실행하면 �
 - @guarded를 main에 적용해 예외 처리 중복을 줄입니다. 정상 및 도움말은 종료 코드 0, 오류는 1입니다. PowerShell에서 실행 직후 `$LASTEXITCODE`로 확인합니다.
 - `def positive(value: str | int) -> int`는 문자열 또는 정수를 받아 정수를 돌려준다는 뜻입니다. 타입 힌트와 별도로 실제 값도 검사합니다.
 
-프로젝트 폴더에서 `python -m unittest discover -v`를 실행하세요. 현재 PC에서 기본 python이 연결되지 않으면 PowerShell에서 다음을 사용하세요.
-
-```powershell
-& "$HOME\AppData\Local\Python\pythoncore-3.15-64\python.exe" -m unittest discover -v
-```
+프로젝트 폴더에서 `python -m unittest discover -v`를 실행하세요.
 
 테스트는 임시 폴더에서 실행합니다. 실제 data 폴더는 수정하지 않습니다. 명령 통합 테스트와 서비스 단위 테스트를 함께 실행합니다.

@@ -1,5 +1,0 @@
-{
-    "terminal.integrated.env.windows": {
-        "PATH": "${env:USERPROFILE}\\AppData\\Local\\Python\\bin;${env:PATH}"
-    }
-}
