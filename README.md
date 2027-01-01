@@ -1,199 +1,147 @@
-# NAM2 나만의 용돈 기입장
+# 미션 2-1 · 나만의 용돈 기입장
 
-미션 2-1의 Python 터미널 프로그램입니다. 수입과 지출을 기록하고, 월별 잔액과 예산 사용률을 확인할 수 있습니다.
+Python 3.10 이상에서 표준 라이브러리만으로 실행하는 콘솔 가계부입니다. 한 번에 명령 하나를 실행합니다. 금액 단위는 원입니다.
 
-| 시연 항목 | 금액 |
-| --- | ---: |
-| 용돈 수입 | 70,000원 |
-| 간식 지출 | 3,500원 |
-| 잔액 | **66,500원** |
-| 월 예산 | 100,000원 |
-| 예산 사용률 | 3.5% |
+## 1. 1분 시연
 
-## 발표 및 검수 자료
-
-| 자료 | 내용 |
-| --- | --- |
-| [발표 대본과 예상 질문](docs/presentation.md) | 3분 대본, 시연 순서, 예상 질문 34개 |
-| [검수표](docs/verification.md) | 필수 결과물 10개, 보너스 4개, 자동 테스트 11개 통과 근거 |
-| [실제 터미널 출력](docs/terminal-preview.png) | 거래 등록, 목록, 월별 요약, 5,000원 예산 초과 경고 |
-| [브라우저 학습 프로그램](docs/learning-lab.html) | HTML을 내려받아 브라우저에서 여는 결제·예산·저장 복습 실습 |
-
-## 용돈 공책으로 할 수 있는 일
-
-| 하고 싶은 일 | 명령 |
-| --- | --- |
-| 받은 돈이나 쓴 돈 적기 | `add` |
-| 최근에 적은 내용 보기 | `list` |
-| 지난번 간식값 찾아보기 | `search` |
-| 한 달 동안 받은 돈과 쓴 돈 보기 | `summary` |
-| 이번 달에 얼마까지 쓸지 정하기 | `budget` |
-| 식비나 교통비처럼 항목 나누기 | `category` |
-| 잘못 적은 금액 고치기 | `update` |
-| 잘못 적은 한 줄 지우기 | `delete` |
-| 기록을 표 파일로 꺼내기 | `export` |
-| 표 파일에 있는 기록 가져오기 | `import` |
-| 기록 파일 전체의 백업 만들기 | `backup` |
-| 월급·월세 규칙 등록 및 지정 월에 거래 생성 | `recurring` |
-
-## 어디부터 보면 될까요?
-
-- 처음 실행한다면 아래 **1단계. 실행 준비**부터 따라 해 보세요.
-- 프로그램이 어떻게 만들어졌는지 궁금하다면 **6단계. 저장 파일과 코드 구조 이해**를 보세요.
-- 보너스 네 가지는 **7단계. 백업·반복 거래·표·안전 저장**에서 시연할 수 있습니다.
-- 제대로 작동하는지 확인하려면 **8단계. 자동 검증**을 보세요.
-
-이 프로그램은 Python 3.10 이상에서 쓸 수 있는 콘솔 프로그램입니다. GitHub에서는 코드와 설명을 읽고, 프로그램은 내 컴퓨터의 터미널에서 실행합니다.
-
-## 1단계. 실행 준비
-
-1. ZIP 파일의 압축을 풉니다.
-2. VS Code에서 압축을 푼 폴더를 엽니다. 파일 탐색기에 `README.md`와 `budget_app` 폴더가 보여야 합니다.
-3. VS Code 메뉴에서 **터미널 → 새 터미널**을 선택합니다.
-4. 아래 명령으로 Python 버전과 프로그램 사용법을 확인합니다. Windows에서 Python을 `py`로 실행하는 환경이면 아래 예시의 `python`을 `py`로 바꿉니다.
+압축을 풀고 이 README가 있는 폴더에서 PowerShell을 열어 아래 명령을 한 줄씩 실행하세요. Windows용 `budget.cmd`는 현재 PC의 Python 3.15 설치 경로를 먼저 확인한 뒤, 없으면 기본 python을 사용합니다.
 
 ```powershell
-python --version
-python -m budget_app -help
+.\budget.cmd -help
+.\budget.cmd -data-dir demo import --from sample.csv
+.\budget.cmd -data-dir demo budget set --month 2027-01 --amount 100000
+.\budget.cmd -data-dir demo list
+.\budget.cmd -data-dir demo summary --month 2027-01 --top 3
 ```
 
-기본 저장 위치는 현재 터미널 폴더의 `data`입니다. 아래 실습은 실제 기록과 섞이지 않도록 `practice-data`에 저장합니다. `-data-dir`을 생략하면 기본 저장 위치를 씁니다.
+빈 demo 폴더에서 시작하면 수입 **70,000원**, 지출 **30,000원**, 잔액 **40,000원**, 예산 사용률 **30.0%**입니다. 교육비 15,000원, 교통비 10,000원, 식비 5,000원 순입니다. 같은 CSV를 다시 가져오면 새 ID로 거래가 추가되므로 한 번만 실행하세요. 초과 경고 시연은 같은 달 예산을 20,000원으로 바꾼 뒤 summary를 다시 실행합니다.
 
-## 2단계. 거래 두 건 추가
+## 2. 직접 기록하기
 
-```powershell
-python -m budget_app -data-dir practice-data add
+기본 명령은 `python -m budget_app <명령> [옵션]`입니다. Windows에서 python이 실행되지 않으면 아래 예시의 `python -m budget_app`을 `.\budget.cmd`로 바꾸세요. 모든 명령과 하위 명령에서 `-help`, `--help`, `-h`를 지원합니다. 긴 옵션은 하이픈 한 개와 두 개를 모두 허용합니다.
+
+```console
+$ python -m budget_app add
+날짜(YYYY-MM-DD): 2027-01-02
+타입(income/expense): expense
+등록 목록: allowance, education, etc, food, hobby, rent, salary, shopping, transport
+카테고리: food
+금액(양수): 5000
+메모(선택): 떡볶이
+태그(쉼표 구분, 선택): 간식,분식
 ```
 
-명령을 두 번 실행해 아래 내용을 한 줄씩 입력합니다. 날짜와 금액의 형식을 지켜 주세요.
+수입은 income, 지출은 expense입니다. 금액은 쉼표 없이 양의 정수로 입력합니다. 메모와 태그는 엔터로 건너뛸 수 있습니다. 저장 후 표시되는 `TX-000001` 형식의 ID 전체를 복사하세요. 잘못된 입력은 원인과 힌트를 출력하고 종료합니다. 수정 후 다시 실행하세요.
 
-| 입력 순서 | 첫 번째 거래 | 두 번째 거래 |
+## 3. 명령 예시
+
+아래 명령은 기본 data 폴더를 사용합니다. 시연 자료를 조회하려면 명령 이름 앞에 `-data-dir demo`를 추가하세요.
+
+```bash
+python -m budget_app list -limit 10
+python -m budget_app search -from 2027-01-01 --to 2027-01-31 -category food -type expense -q 떡볶이 -tag 분식
+python -m budget_app summary -month 2027-01 -top 3
+python -m budget_app budget set --month 2027-01 --amount 100000
+python -m budget_app budget show --month 2027-01
+python -m budget_app category list
+python -m budget_app category add
+python -m budget_app category remove --name 간식
+python -m budget_app update --id TX-000001 --amount 6000 --memo 저녁 --tags 외식,분식
+python -m budget_app delete --id TX-000001
+python -m budget_app export --out january.csv --month 2027-01
+python -m budget_app export --out week.csv -from 2027-01-01 --to 2027-01-07
+python -m budget_app import --from sample.csv
+python -m budget_app backup
+```
+
+- **목록과 검색**은 거래 날짜 내림차순입니다. 같은 날짜는 최근 추가하거나 수정한 항목이 앞에 옵니다. list 기본 10건, search는 모든 일치 항목을 표시합니다. 기간 양끝을 포함합니다. 검색 조건은 모두 충족해야 하며 메모는 대소문자 구분 없이 부분 일치, 태그는 한 항목 전체가 일치해야 합니다.
+- **수정은 옵션 방식으로 고정**합니다. --id 이외에 --date, --type, --category, --amount, --memo, --tags 중 하나 이상을 지정합니다. 나머지는 유지합니다. 삭제는 즉시 반영하므로 ID를 먼저 확인하세요.
+- **카테고리**는 add와 remove에서 --name 생략 시 직접 입력합니다. 거래 또는 반복 규칙이 쓰는 항목은 삭제할 수 없습니다. 비어 있는 카테고리 파일은 다음 실행에서 기본 목록으로 채웁니다.
+- **요약**은 수입에서 지출을 뺀 잔액을 표시합니다. 지출 상위 기본 3개를 합계순으로 표시합니다. 예산 사용률은 지출 ÷ 월 예산 × 100이며 100%를 넘으면 경고합니다. 수입과 예산은 별도입니다. 거래가 없으면 데이터 없음을 표시합니다.
+
+## 4. CSV 교환 규격
+
+UTF-8, 첫 줄 헤더 필수, 쉼표 구분입니다. 아래 순서를 지키세요. 내보내기는 항상 여섯 열이며 가져오기는 선택 열을 생략할 수 있습니다.
+
+| 열 | 필수 | 값 |
 | --- | --- | --- |
-| 날짜 | 2024-01-14 | 2024-01-15 |
-| 타입 | income | expense |
-| 카테고리 | salary | food |
-| 금액 | 50000 | 15000 |
-| 메모 | 용돈 | 점심 |
-| 태그 | monthly | meal,lunch |
-
-저장에 성공하면 `TX-…` 형식의 ID가 표시됩니다. 수정과 삭제에 사용할 두 번째 거래 ID를 복사합니다. 메모나 태그를 비우려면 해당 입력에서 Enter를 누릅니다. 입력 오류가 있으면 안내를 읽고 `add`를 다시 실행합니다.
-
-## 3단계. 목록, 검색, 월별 요약 확인
-
-```powershell
-python -m budget_app -data-dir practice-data list -limit 3
-python -m budget_app -data-dir practice-data search -from 2024-01-01 -to 2024-01-31 -category food -type expense -q 점심 -tag meal
-python -m budget_app -data-dir practice-data budget set -month 2024-01 -amount 10000
-python -m budget_app -data-dir practice-data budget get -month 2024-01
-python -m budget_app -data-dir practice-data summary -month 2024-01 -top 3
-```
-
-목록에서 1월 15일 거래가 먼저 나옵니다. 검색 조건은 모두 동시에 적용되고, 시작일과 종료일은 결과에 포함됩니다. 요약에 수입 50,000원, 지출 15,000원, 잔액 35,000원, 예산 사용률 150.0%와 5,000원 초과 경고가 표시됩니다. 거래가 없는 달에는 **데이터 없음**이 표시됩니다.
-
-## 4단계. 카테고리 관리, 거래 수정과 삭제
-
-```powershell
-python -m budget_app -data-dir practice-data category list
-python -m budget_app -data-dir practice-data category add
-python -m budget_app -data-dir practice-data update -id '복사한_거래_ID' -amount 12000 -memo '점심 비용 수정'
-python -m budget_app -data-dir practice-data category remove
-python -m budget_app -data-dir practice-data delete -id '복사한_거래_ID'
-```
-
-- `category add`에서 `snack`을 입력해 추가한 뒤, `category remove`에서 `snack`을 입력해 삭제할 수 있습니다. 거래에 사용 중인 카테고리와 마지막 카테고리는 삭제할 수 없습니다.
-- 거래 수정은 **옵션 방식**으로 고정했습니다. `-date`, `-type`, `-category`, `-amount`, `-memo`, `-tags` 중 바꿀 항목만 전달합니다. 빠진 필드는 기존 값이 유지됩니다.
-- 삭제는 지정한 거래 한 건에 적용됩니다. 존재하지 않는 ID로 수정하거나 삭제하면 오류가 표시됩니다.
-
-## 5단계. CSV 내보내기와 가져오기
-
-```powershell
-python -m budget_app -data-dir practice-data export -out january.csv -month 2024-01
-python -m budget_app -data-dir practice-data export -out january-range.csv -from 2024-01-01 -to 2024-01-31
-python -m budget_app -data-dir imported-data import -from january.csv
-python -m budget_app -data-dir imported-data list
-```
-
-내보내기에는 월 또는 시작일·종료일 쌍이 필요합니다. 월과 날짜 범위를 같이 주면 둘 다 만족하는 거래를 내보냅니다. 가져오기 전에 CSV의 카테고리가 대상 저장 폴더에 등록되어 있어야 합니다. 한 행이라도 잘못되면 전체 가져오기를 취소합니다. 성공한 가져오기는 각 거래에 새 ID를 부여하므로 같은 CSV를 같은 폴더에 다시 가져오면 중복 거래가 생깁니다.
-
-| 열 | 필수 | 형식 |
-| --- | --- | --- |
-| date | 예 | YYYY-MM-DD |
+| date | 예 | 실제 달력 날짜 YYYY-MM-DD |
 | type | 예 | income 또는 expense |
-| category | 예 | 대상 폴더에 등록된 카테고리 |
-| amount | 예 | 양수 정수 |
-| memo | 선택 | 문자열 |
-| tags | 선택 | 쉼표로 구분한 문자열 |
-
-CSV는 UTF-8 인코딩과 헤더를 사용합니다. 열 값에 쉼표가 있으면 큰따옴표로 감쌉니다.
+| category | 예 | 등록된 카테고리 |
+| amount | 예 | 양의 정수 |
+| memo | 아니요 | 문자열 |
+| tags | 아니요 | 쉼표 구분 태그 |
 
 ```csv
 date,type,category,amount,memo,tags
-2024-01-15,expense,food,15000,점심,"meal,lunch"
+2027-01-02,expense,food,5000,떡볶이,"간식,분식"
 ```
 
-## 6단계. 저장 파일과 코드 구조 이해
+가져올 때 각 행에 새 ID를 부여합니다. 한 행이라도 잘못되면 전체 등록을 취소합니다. 내보내기는 월 또는 시작일과 종료일 쌍이 필요합니다. 두 조건을 모두 주면 교집합을 저장합니다. 기존 CSV는 덮어쓰지 않습니다. CSV에 ID와 반복 규칙은 포함되지 않으므로 전체 복구에는 ZIP 백업을 사용하세요.
 
-| 기본 경로 | JSONL 한 줄의 예 또는 역할 |
+## 5. 저장 위치와 복구
+
+기본 위치는 실행 폴더의 `./data`입니다. `python -m budget_app --data-dir mydata list`처럼 변경할 수 있습니다. 처음 실행하면 폴더와 파일이 자동 생성됩니다. UTF-8 JSONL 파일 한 줄에 JSON 객체 하나를 저장합니다.
+
+| 파일 | 내용 |
 | --- | --- |
-| `data/transactions.jsonl` | 거래 1건. `id`, `date`, `type`, `amount`, `category`, `memo`, `tags`를 저장 |
-| `data/categories.jsonl` | `{"name":"food"}`. 최초 실행 또는 빈 파일에서 food, transport, rent, salary, other를 생성 |
-| `data/budgets.jsonl` | `{"month":"2024-01","amount":10000}` |
-| `data/recurring.jsonl` | 자동으로 생성할 월급·월세 등의 반복 규칙 |
-| `data/backups/` | UTC 타임스탬프가 붙은 ZIP 백업 모음 |
-| `data/.ledger.lock` | 같은 폴더의 동시 명령 접근을 제어하는 잠금 파일 |
+| transactions.jsonl | ID, 날짜, 유형, 카테고리, 금액, 메모, 태그, 반복 생성 식별값 |
+| categories.jsonl | 카테고리 이름 |
+| budgets.jsonl | 월과 예산 금액 |
+| recurring.jsonl | 반복 규칙 ID, 일자와 거래 정보 |
+| sequence.jsonl | 마지막으로 예약한 거래번호 |
 
-JSONL은 UTF-8 파일의 한 줄에 JSON 객체 하나를 저장하는 형식입니다. 거래 파일은 **거래일 내림차순**, 같은 날은 **ID 내림차순**으로 저장합니다. 같은 날의 ID는 무작위로 부여되므로 입력 순서를 뜻하지 않습니다. 목록 기본값은 10건, 월별 지출 순위 기본값은 3건입니다. 옵션 예시는 단일 하이픈으로 통일했습니다. 과제의 일부 예시처럼 이중 하이픈을 써도 동작합니다. 모든 명령과 하위 명령에서 `-help`를 쓸 수 있습니다.
+거래번호는 저장 폴더별로 `TX-000001`부터 증가합니다. 직접 추가, CSV 가져오기, 반복 거래가 같은 번호 체계를 사용합니다. 수정 시 번호를 유지하며 삭제한 번호는 재사용하지 않습니다. 번호 예약 후 저장에 실패하면 번호가 건너뛰어질 수 있습니다. 위 예시의 ID는 list로 확인한 실제 값으로 바꾸세요.
 
-| 모듈 | 책임 |
+같은 폴더에 대한 동시 실행은 .lock 파일의 운영체제 잠금으로 차단합니다. 종료되면 잠금이 풀리며 파일은 남습니다. 파일은 직접 정렬하거나 편집하지 마세요. 각 쓰기는 같은 폴더의 임시 파일에 기록하고 flush와 fsync 후 os.replace로 교체합니다. 거래 수정·삭제도 동일합니다. 파일 하나 단위의 교체이며 여러 파일을 동시에 복구하는 기능은 없습니다.
+
+**복구 연습**은 backup 실행 후 저장 폴더의 backups/backup_날짜_시간_마이크로초.zip을 새 폴더에 풀고 `python -m budget_app --data-dir 복구폴더 list`로 확인하세요. ZIP에는 JSONL 5개가 들어 있습니다. 실제 개인 기록과 백업은 공개 저장소에 올리지 마세요.
+
+## 6. 반복 거래와 표 정렬
+
+```bash
+python -m budget_app repeat add --day 31
+python -m budget_app repeat list
+python -m budget_app repeat run --month 2027-02
+python -m budget_app repeat remove --id R-실제ID
+```
+
+add는 날짜를 제외한 거래 정보를 묻습니다. run을 실행하면 등록된 규칙으로 해당 월 거래를 일괄 생성합니다. 매월 31일 규칙은 2월에 말일로 조정됩니다. 같은 규칙과 월의 거래가 남아 있으면 건너뜁니다. 해당 거래를 삭제하고 run을 다시 실행하면 재생성됩니다. 규칙 삭제는 기존 거래를 유지합니다. 콘솔 표는 unicodedata로 한글 폭을 계산합니다. 긴 메모와 ID는 잘리지 않게 출력하므로 넓은 터미널을 권장합니다.
+
+## 7. 코드 설명과 검증
+
+모든 경로는 `budget_app/` 아래입니다. 실행 순서는 명령 해석 → 서비스 호출 → 결과 표시입니다. `service.py`의 Ledger가 하나의 저장소를 각 서비스에 연결합니다.
+
+| 바꾸려는 내용 | 담당 파일 |
 | --- | --- |
-| `models.py` | `Transaction` 데이터 모델, 날짜·월·금액·카테고리 검증 |
-| `storage.py` | JSONL 저장과 읽기, 임시 파일을 이용한 원자적 교체, 폴더 잠금 |
-| `service.py` | 거래 수정·삭제, 검색·요약, 예산·카테고리 관리, CSV 변환 |
-| `cli.py` | 명령어 해석, 대화형 입력, 결과 출력, 예외 처리 데코레이터 |
-| `formatting.py` | 한글·영문 너비를 고려해 거래 목록과 검색 결과를 열에 맞춰 출력 |
-| `__main__.py` | `python -m budget_app` 실행 진입점 |
+| 실행 시작, 잠금 범위와 종료 코드 | `__main__.py`, `cli.py` |
+| 명령 옵션과 도움말 | `console/arguments.py` |
+| 명령과 서비스 연결 | `console/commands.py` |
+| 거래 입력 순서와 화면 정렬 | `console/prompts.py`, `console/output.py` |
+| 공통 오류 메시지와 예외 데코레이터 | `console/errors.py` |
+| 거래·반복 규칙 구조와 입력 검증 | `models.py`, `validation.py` |
+| 거래 추가·수정·삭제, 최신순 목록과 검색 | `services/transactions.py` |
+| 카테고리 삭제 조건 | `services/categories.py` |
+| 예산 설정 및 조회 | `services/budgets.py` |
+| 월별 합계, 지출 순위, 예산 초과액 | `services/reports.py` |
+| 반복일 조정, 중복 방지, 규칙 삭제 | `services/recurring.py` |
+| JSONL 저장 형식, 파일 잠금과 원자적 교체 | `storage.py` |
+| CSV 검증·내보내기, 대량 가져오기 정렬 | `csv_io.py`, `bulk.py` |
+| ZIP 백업 생성 및 검사 | `backup.py` |
 
-- **제너레이터**는 `yield`에서 거래 한 건을 넘겨주고 실행을 잠시 멈춥니다. 목록에서 3건만 요청하면 앞 3건만 읽고, 검색은 거래를 한 줄씩 읽어 조건을 만족한 행을 바로 보여줍니다. 요약도 한 줄씩 읽으며 카테고리별 합계만 보관합니다.
-- **안전한 저장**은 임시 파일에 완성본을 쓰고 동기화한 뒤 같은 폴더에서 `os.replace`로 교체하는 방식입니다. CSV 가져오기도 저장 전 모든 행을 검사합니다. 가져올 거래의 정렬에는 표준 라이브러리 SQLite의 임시 디스크 파일을 쓰며, 앱의 영구 저장 형식은 JSONL입니다.
-- **데코레이터** `@handle_errors`는 CLI 진입점에 적용되어 입력·파일·CSV 예외를 콘솔 안내로 바꿉니다. 정상 종료 코드는 0, 입력 오류는 2, 파일이나 실행 환경 관련 오류는 1입니다.
-- **타입 힌트** `iter_transactions() -> Iterator[Transaction]`는 이 함수가 거래를 하나씩 전달한다는 계약을 보여줍니다. `Transaction.amount: int`와 날짜·금액 검증을 함께 적용합니다.
+**수정 예시** · 월별 잔액을 표시하는 문구는 `console/output.py`에서 변경합니다. 잔액을 계산하는 공식은 `services/reports.py`의 MonthlyReport.balance가 담당합니다. 계산 변경은 `tests/test_services.py`에서 먼저 검증하고 전체 명령 동작은 `tests/test_app.py`로 확인하세요.
 
-## 7단계. 백업·반복 거래·표·안전 저장
+서비스는 콘솔 입출력을 호출하지 않습니다. 명령 처리기는 JSONL 파일을 직접 수정하지 않습니다. Python에서 내부 클래스를 직접 호출했다면 거래 변경은 `ledger.transactions.update(id, changes)`와 `ledger.transactions.delete(id)`로 구분합니다. `ledger.summary(...)`는 계산 결과 객체를 반환하며 화면 문자열은 `format_summary`가 만듭니다.
 
-### 백업
+- Store.transactions는 yield로 한 건씩 전달합니다. 최신순 파일을 유지하므로 list는 islice로 요청 건수에서 멈추고 search는 조건에 맞는 행만 전달합니다. 수정 시 파일을 다시 쓰므로 거래 수에 비례해 시간이 듭니다.
+- CSV는 1,000건씩 정렬하고 임시 파일을 병합합니다. 원본과 임시 파일을 함께 둘 디스크 공간이 필요합니다.
+- @guarded를 main에 적용해 예외 처리 중복을 줄입니다. 정상 및 도움말은 종료 코드 0, 오류는 1입니다. PowerShell에서 실행 직후 `$LASTEXITCODE`로 확인합니다.
+- `def positive(value: str | int) -> int`는 문자열 또는 정수를 받아 정수를 돌려준다는 뜻입니다. 타입 힌트와 별도로 실제 값도 검사합니다.
 
-```powershell
-python -m budget_app -data-dir practice-data backup
-```
-
-`practice-data/backups/` 아래에 UTC 날짜와 시간이 들어간 `ledger-…Z-….zip`을 만듭니다.
-ZIP에는 거래, 카테고리, 예산, 반복 규칙 JSONL 4개가 들어갑니다. 명령이 데이터를 잠근 상태에서 네 파일을 같은 시점의 사본으로 저장합니다.
-복구를 연습할 때는 ZIP을 **비어 있는 새 폴더**에 풀고 `-data-dir`로 그 폴더를 지정한 뒤 `list`와 `budget get`으로 확인합니다.
-
-### 반복 거래
-
-```powershell
-python -m budget_app -data-dir practice-data recurring add -day 25 -type income -category salary -amount 50000 -memo 월급
-python -m budget_app -data-dir practice-data recurring add -day 31 -type expense -category rent -amount 15000 -memo 월세
-python -m budget_app -data-dir practice-data recurring list
-python -m budget_app -data-dir practice-data recurring generate -month 2024-02
-python -m budget_app -data-dir practice-data recurring generate -month 2024-02
-python -m budget_app -data-dir practice-data summary -month 2024-02
-```
-
-첫 생성에서 2월 25일에 월급, 그달 마지막 날인 2월 29일에 월세가 생깁니다. 같은 월을 다시 실행하면 이미 저장된 규칙별 거래 ID로 확인하고 기존 두 건을 건너뜁니다.
-`recurring remove -id 실제규칙ID`는 미래 생성에 사용할 규칙을 지웁니다. 이미 생성한 거래는 기존 `update`와 `delete`로 관리합니다.
-생성한 거래를 삭제하고 그달의 생성을 다시 실행하면, 규칙이 남아 있는 동안 해당 거래가 다시 생깁니다. 거래나 반복 규칙이 쓰는 카테고리는 삭제할 수 없습니다.
-
-### 콘솔 표와 안전 저장
-
-- `list`와 `search`는 거래 ID, 날짜, 유형, 분류, 금액, 메모, 태그를 표로 표시합니다. 금액은 오른쪽에 맞추고 긴 칸은 줄을 바꿉니다. 조회는 최신순을 유지하며 한 거래씩 출력합니다.
-- 수정·삭제는 같은 폴더의 임시 파일에 새 내용을 다 쓰고 디스크에 반영한 뒤 `os.replace`를 호출합니다. 교체 전 오류가 나면 기존 파일이 보존됩니다.
-
-## 8단계. 자동 검증
+프로젝트 폴더에서 `python -m unittest discover -v`를 실행하세요. 현재 PC에서 기본 python이 연결되지 않으면 PowerShell에서 다음을 사용하세요.
 
 ```powershell
-python -m unittest discover -s tests -v
+& "$HOME\AppData\Local\Python\pythoncore-3.15-64\python.exe" -m unittest discover -v
 ```
 
-테스트는 임시 폴더에서 CLI를 실행합니다. 기본 기능 외에 ZIP 복구 검증, 2월 말일과 반복 생성 중복 방지, 한글 표 정렬과 제한된 읽기를 검사합니다. 파일 교체에 오류를 주입해 수정·삭제 실패 때 원본이 보존되는지도 확인합니다.
+테스트는 임시 폴더에서 실행합니다. 실제 data 폴더는 수정하지 않습니다. 명령 통합 테스트와 서비스 단위 테스트를 함께 실행합니다.
