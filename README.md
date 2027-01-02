@@ -113,6 +113,7 @@ add는 날짜를 제외한 거래 정보를 묻습니다. run을 실행하면 �
 | 명령과 서비스 연결 | `console/commands.py` |
 | 거래 입력 순서와 화면 정렬 | `console/prompts.py`, `console/output.py` |
 | 공통 오류 메시지와 예외 데코레이터 | `console/errors.py` |
+| 실행 로그와 시간 측정 데코레이터 | `console/execution.py` |
 | 거래·반복 규칙 구조와 입력 검증 | `models.py`, `validation.py` |
 | 거래 추가·수정·삭제, 최신순 목록과 검색 | `services/transactions.py` |
 | 카테고리 삭제 조건 | `services/categories.py` |
@@ -135,3 +136,35 @@ add는 날짜를 제외한 거래 정보를 묻습니다. run을 실행하면 �
 프로젝트 폴더에서 `python -m unittest discover -v`를 실행하세요.
 
 테스트는 임시 폴더에서 실행합니다. 실제 data 폴더는 수정하지 않습니다. 명령 통합 테스트와 서비스 단위 테스트를 함께 실행합니다.
+
+## 8. 평가 항목 #12 · 예외 처리, 실행 로그, 시간 측정
+
+[cli.py](budget_app/cli.py)에서 세 데코레이터를 실제 명령에 적용합니다. 각 함수의 역할을 분리해 시간 측정 방법이나 로그 형식이 바뀌어도 거래 계산 코드를 고칠 필요가 없습니다.
+
+| 데코레이터 | 적용 위치 | 담당하는 일 |
+| --- | --- | --- |
+| [`@guarded`](budget_app/console/errors.py) | `main` | 오류 원인과 해결 힌트를 출력하고 실패 코드 1을 반환합니다. |
+| [`@log_execution`](budget_app/console/execution.py) | `run_command` 바깥쪽 | 명령이 끝나면 완료 시각(UTC), 명령명, 성공·실패와 측정값을 한 줄로 남깁니다. |
+| [`@measure_time`](budget_app/console/execution.py) | `run_command` 안쪽 | `time.perf_counter_ns()`로 시작과 끝의 차이를 구합니다. 예외나 입력 중단 때도 `finally`에서 측정합니다. |
+
+**실행 순서** · `main`에서 인자를 해석하고 저장 폴더를 잠급니다. 로그 기록기가 시간 측정기를 호출하고, 시간 측정기가 저장소 초기화와 명령 처리를 실행합니다. 끝날 때는 측정값이 먼저 확정되고 로그에 밀리초로 기록됩니다. 실패하면 예외가 바깥의 `@guarded`까지 전달됩니다. 세 데코레이터 모두 `@wraps`로 원래 함수 정보를 보존합니다.
+
+**기록 범위** · 대화형 명령은 사용자의 입력 대기 시간도 포함합니다. 도움말, 명령 인자 분석 실패, 잠금 실패는 측정 시작 전이므로 기록되지 않습니다. 로그에는 거래 금액, 메모, ID, 검색어와 예외 원문을 넣지 않습니다. 로그 쓰기에 실패하면 경고를 내고 원래 명령의 결과를 유지합니다. 기본 경로는 `data/execution.log`이며 저장 폴더를 바꾸면 로그도 그 폴더에 남습니다. 실행 로그는 Git과 거래 백업에서 제외합니다.
+
+### 직접 확인하기
+
+PowerShell에서 아래 세 줄을 한 줄씩 실행합니다. 두 번째 명령은 존재하지 않는 날짜를 검색해 오류 처리를 확인합니다. 거래 내역은 바뀌지 않습니다.
+
+```powershell
+python -m budget_app list --limit 1
+python -m budget_app search --from 2027-02-29
+Get-Content .\data\execution.log -Tail 2
+```
+
+마지막 두 줄에서 `list`는 `success`, `search`는 `error`로 표시됩니다. 두 줄 모두 `elapsed_ms`가 있어야 합니다. 실제 소요 시간은 실행마다 달라집니다.
+
+[`tests/test_execution.py`](tests/test_execution.py)에서 측정과 로그의 독립 동작, 성공·실패 기록, 입력 중단, 로그 쓰기 실패를 검사합니다.
+
+```powershell
+python -m unittest tests.test_execution -v
+```
